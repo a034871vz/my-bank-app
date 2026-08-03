@@ -1,0 +1,109 @@
+global:
+  namespace: bank
+  image:
+    registry: ""
+    tag: "latest"
+  keycloak:
+    issuerUri: "http://keycloak:8080/realms/bank-realm"
+
+postgres-accounts:
+  enabled: true
+  fullnameOverride: postgres-accounts
+  database: bankdb
+  schema: accounts
+
+postgres-cash:
+  enabled: true
+  fullnameOverride: postgres-cash
+  database: bankdb
+  schema: cash
+
+postgres-transfer:
+  enabled: true
+  fullnameOverride: postgres-transfer
+  database: bankdb
+  schema: transfer
+
+
+accounts-service:
+  enabled: true
+  fullnameOverride: accounts-service
+  service:
+    port: 8080
+  env:
+    SERVER_PORT: "8080"
+    POSTGRES_HOST: "postgres-accounts"
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+    POSTGRES_SCHEMA: "accounts"
+    KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+    GATEWAY_URL: "http://gateway-api:8081"
+
+cash-service:
+  enabled: true
+  fullnameOverride: cash-service
+  service:
+    port: 8080
+  env:
+    SERVER_PORT: "8080"
+    POSTGRES_HOST: "postgres-cash"
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+    POSTGRES_SCHEMA: "cash"
+    KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+    GATEWAY_URL: "http://gateway-api:8081"
+    ACCOUNTS_URL: "http://accounts-service:8080"
+    NOTIFICATIONS_URL: "http://notifications-service:8080"
+    CASH_SERVICE_SECRET: "cash-service-secret"
+
+transfer-service:
+  enabled: true
+  fullnameOverride: transfer-service
+  service:
+    port: 8080
+  env:
+    SERVER_PORT: "8080"
+    POSTGRES_HOST: "postgres-transfer"
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+    POSTGRES_SCHEMA: "transfer"
+    KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+    GATEWAY_URL: "http://gateway-api:8081"
+    ACCOUNTS_URL: "http://accounts-service:8080"
+    NOTIFICATIONS_URL: "http://notifications-service:8080"
+    TRANSFER_SERVICE_SECRET: "transfer-service-secret"
+
+notifications-service:
+  enabled: true
+  fullnameOverride: notifications-service
+  service:
+    port: 8080
+  env:
+    SERVER_PORT: "8080"
+    KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+    GATEWAY_URL: "http://gateway-api:8081"
+
+gateway-api:
+  enabled: true
+  fullnameOverride: gateway-api
+  service:
+    port: 8081
+  env:
+    SERVER_PORT: "8081"
+    KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+    ACCOUNTS_SERVICE_URL: "http://accounts-service:8080"
+    CASH_SERVICE_URL: "http://cash-service:8080"
+    TRANSFER_SERVICE_URL: "http://transfer-service:8080"
+    NOTIFICATIONS_SERVICE_URL: "http://notifications-service:8080"
+
+front-ui:
+  enabled: true
+  fullnameOverride: front-ui
+  service:
+    port: 8080
+    type: NodePort
+    nodePort: 30080
+  env:
+    SERVER_PORT: "8080"
+    KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+    GATEWAY_URL: "http://gateway-api:8081"
