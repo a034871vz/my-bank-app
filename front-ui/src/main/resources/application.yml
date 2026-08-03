@@ -5,18 +5,7 @@ server:
 spring:
   application:
     name: front-ui
-  cloud:
-    consul:
-      host: ${CONSUL_HOST:localhost}
-      port: 18500
-      discovery:
-        enabled: true
-        prefer-ip-address: ${CONSUL_PREFER_IP:false}
-        hostname: ${CONSUL_DISCOVERY_HOSTNAME:localhost}
-        instance-id: ${spring.application.name}:${random.value}
-        heartbeat:
-          enabled: true
-        health-check-enabled: false
+
   security:
     oauth2:
       client:
@@ -30,6 +19,7 @@ spring:
           keycloak:
             issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
             user-name-attribute: preferred_username
+
   thymeleaf:
     cache: false
 

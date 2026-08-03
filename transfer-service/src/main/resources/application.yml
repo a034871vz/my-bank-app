@@ -1,15 +1,17 @@
 server:
-  port: ${SERVER_PORT:0}
+  port: ${SERVER_PORT:8080}
   max-http-request-header-size: 64KB
 
 spring:
   application:
     name: transfer-service
+
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/bankdb?currentSchema=transfer
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+
   jpa:
     hibernate:
       ddl-auto: none
@@ -17,22 +19,12 @@ spring:
     properties:
       hibernate:
         default_schema: transfer
+
   liquibase:
     enabled: true
     change-log: classpath:db/changelog-master.yaml
     default-schema: transfer
-  cloud:
-    consul:
-      host: ${CONSUL_HOST:localhost}
-      port: 18500
-      discovery:
-        enabled: true
-        prefer-ip-address: ${CONSUL_PREFER_IP:false}
-        hostname: ${CONSUL_DISCOVERY_HOSTNAME:localhost}
-        instance-id: ${spring.application.name}:${random.value}
-        heartbeat:
-          enabled: true
-        health-check-enabled: false
+
   security:
     oauth2:
       resourceserver:
@@ -52,3 +44,9 @@ spring:
 services:
   gateway:
     url: ${GATEWAY_URL:http://localhost:8081}
+
+  accounts:
+    url: ${ACCOUNTS_URL:http://localhost:8083}
+
+  notifications:
+    url: ${NOTIFICATIONS_URL:http://localhost:8086}
