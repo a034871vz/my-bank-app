@@ -1022,7 +1022,9 @@
       "redirectUris": [
         "http://localhost:8080/*",
         "http://127.0.0.1:8083/*",
-        "http://localhost:8083/*"
+        "http://localhost:8083/*",
+        "http://front-ui:8080/*",
+        "http://bank.local/*"
       ],
       "webOrigins": [
         "http://localhost:8083",

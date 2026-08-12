@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: quay.io/keycloak/keycloak
+  pullPolicy: IfNotPresent
+  tag: "25.0.4"
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+env:
+  KC_DB: postgres
+  KC_DB_URL: jdbc:postgresql://postgres:5432/bankdb?currentSchema=keycloak
+  KC_DB_USERNAME: postgres
+  KC_DB_PASSWORD: postgres
+  KC_DB_SCHEMA: keycloak
+  KEYCLOAK_ADMIN: admin
+  KEYCLOAK_ADMIN_PASSWORD: admin
+  KC_HOSTNAME: keycloak
+  KC_HTTP_ENABLED: "true"
+
+importRealm:
+  enabled: true
+  realmName: bank-realm
+
+command:
+  - "/opt/keycloak/bin/kc.sh"
+  - "start-dev"
+  - "--import-realm"

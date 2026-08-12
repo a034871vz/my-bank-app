@@ -6,20 +6,15 @@ version: 0.1.0
 appVersion: "0.0.1-SNAPSHOT"
 
 dependencies:
-  - name: postgres-accounts
+  - name: postgres
     version: 0.1.0
-    repository: "file://charts/postgres-accounts"
-    condition: postgres-accounts.enabled
+    repository: "file://charts/postgres"
+    condition: postgres.enabled
 
-  - name: postgres-cash
+  - name: keycloak
     version: 0.1.0
-    repository: "file://charts/postgres-cash"
-    condition: postgres-cash.enabled
-
-  - name: postgres-transfer
-    version: 0.1.0
-    repository: "file://charts/postgres-transfer"
-    condition: postgres-transfer.enabled
+    repository: "file://charts/keycloak"
+    condition: keycloak.enabled
 
   - name: accounts-service
     version: 0.1.0

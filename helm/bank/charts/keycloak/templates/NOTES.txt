@@ -1,0 +1,40 @@
+Keycloak has been deployed successfully!
+
+Admin Console:
+  URL: http://{{ include "keycloak.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}/admin
+  User: {{ .Values.env.KEYCLOAK_ADMIN }}
+  Password: {{ .Values.env.KEYCLOAK_ADMIN_PASSWORD }}
+
+Realm Import:
+{{- if .Values.importRealm.enabled }}
+  Realm: {{ .Values.importRealm.realmName }}
+  Status: Enabled (mounted from ConfigMap)
+{{- else }}
+  Realm import: DISABLED
+{{- end }}
+
+Service:
+  {{ include "keycloak.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+
+To check the deployment:
+
+  kubectl get deployment -n {{ .Release.Namespace }} {{ include "keycloak.fullname" . }}
+
+To check the pod:
+
+  kubectl get pods -n {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "keycloak.name" . }}"
+
+To forward port for local access:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "keycloak.fullname" . }} 8080:{{ .Values.service.port }}
+
+Then open: http://localhost:8080/admin
+
+To check logs:
+
+  kubectl logs -n {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "keycloak.name" . }}" --tail=100
+
+Database connection:
+  Host: postgres
+  Database: bankdb
+  Schema: keycloak

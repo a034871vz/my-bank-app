@@ -6,23 +6,32 @@ global:
   keycloak:
     issuerUri: "http://keycloak:8080/realms/bank-realm"
 
-postgres-accounts:
+postgres:
   enabled: true
-  fullnameOverride: postgres-accounts
+  fullnameOverride: postgres
   database: bankdb
-  schema: accounts
 
-postgres-cash:
+keycloak:
   enabled: true
-  fullnameOverride: postgres-cash
-  database: bankdb
-  schema: cash
-
-postgres-transfer:
-  enabled: true
-  fullnameOverride: postgres-transfer
-  database: bankdb
-  schema: transfer
+  replicaCount: 1
+  image:
+    repository: quay.io/keycloak/keycloak
+    tag: "25.0.4"
+  service:
+    type: ClusterIP
+    port: 8080
+  env:
+    KC_DB: postgres
+    KC_DB_URL: jdbc:postgresql://postgres:5432/bankdb?currentSchema=keycloak
+    KC_DB_USERNAME: postgres
+    KC_DB_SCHEMA: keycloak
+    KEYCLOAK_ADMIN: admin
+    KEYCLOAK_ADMIN_PASSWORD: admin
+    KC_HOSTNAME: keycloak
+    KC_HTTP_ENABLED: "true"
+  importRealm:
+    enabled: true
+    realmName: bank-realm
 
 
 accounts-service:
@@ -32,7 +41,7 @@ accounts-service:
     port: 8080
   env:
     SERVER_PORT: "8080"
-    POSTGRES_HOST: "postgres-accounts"
+    POSTGRES_HOST: "postgres"
     POSTGRES_DB: "bankdb"
     POSTGRES_USER: "postgres"
     POSTGRES_SCHEMA: "accounts"
@@ -46,7 +55,7 @@ cash-service:
     port: 8080
   env:
     SERVER_PORT: "8080"
-    POSTGRES_HOST: "postgres-cash"
+    POSTGRES_HOST: "postgres"
     POSTGRES_DB: "bankdb"
     POSTGRES_USER: "postgres"
     POSTGRES_SCHEMA: "cash"
@@ -63,7 +72,7 @@ transfer-service:
     port: 8080
   env:
     SERVER_PORT: "8080"
-    POSTGRES_HOST: "postgres-transfer"
+    POSTGRES_HOST: "postgres"
     POSTGRES_DB: "bankdb"
     POSTGRES_USER: "postgres"
     POSTGRES_SCHEMA: "transfer"

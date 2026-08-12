@@ -7,7 +7,7 @@ spring:
     name: transfer-service
 
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/bankdb?currentSchema=transfer
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/${POSTGRES_DB:bankdb}?currentSchema=${POSTGRES_SCHEMA:public}
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver

@@ -1,0 +1,36 @@
+replicaCount: 1
+
+image:
+  repository: transfer-service
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+env:
+  SERVER_PORT: "8080"
+  POSTGRES_HOST: "postgres"
+  POSTGRES_DB: "bankdb"
+  POSTGRES_USER: "postgres"
+  POSTGRES_SCHEMA: "transfer"
+  KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+  ACCOUNTS_URL: "http://accounts-service:8080"
+  NOTIFICATIONS_URL: "http://notifications-service:8080"
+
+secret:
+  POSTGRES_PASSWORD: "postgres"
+  TRANSFER_SERVICE_SECRET: "transfer-service-secret"
