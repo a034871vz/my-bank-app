@@ -3,7 +3,7 @@ replicaCount: 2
 image:
   repository: accounts-service
   pullPolicy: IfNotPresent
-  tag: ""
+  tag: "latest"
 
 imagePullSecrets: []
 nameOverride: ""

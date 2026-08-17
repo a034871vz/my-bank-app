@@ -6,6 +6,6 @@ metadata:
   labels:
     {{- include "keycloak.labels" . | nindent 4 }}
 data:
-  {{ .Values.importRealm.realmName }}.json: |-
+  {{ .Values.importRealm.realmName }}-realm.json: |-
   {{ .Files.Get "files/bank-realm.json" | nindent 4 }}
   {{- end }}

@@ -3,4 +3,4 @@ name: keycloak
 description: Keycloak OAuth 2.0 server for Bank App
 type: application
 version: 0.1.0
-appVersion: "25.0.4"
+appVersion: "26.3"

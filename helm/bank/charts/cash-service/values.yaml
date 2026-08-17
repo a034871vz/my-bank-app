@@ -3,7 +3,7 @@ replicaCount: 2
 image:
   repository: cash-service
   pullPolicy: IfNotPresent
-  tag: ""
+  tag: "latest"
 
 imagePullSecrets: []
 nameOverride: ""
@@ -33,4 +33,4 @@ env:
 
 secret:
   POSTGRES_PASSWORD: "postgres"
-  CASH_SERVICE_SECRET: "cash-service-secret"
+  CASH_SERVICE_SECRET: ""
