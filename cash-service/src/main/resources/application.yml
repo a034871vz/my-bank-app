@@ -29,7 +29,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
+          issuer-uri: ${KEYCLOAK_PUBLIC_ISSUER_URI:http://localhost/realms/bank-realm}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
       client:
         registration:
           cash-service:
@@ -39,7 +40,7 @@ spring:
             authorization-grant-type: client_credentials
         provider:
           keycloak:
-            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token}
 
 services:
   gateway:

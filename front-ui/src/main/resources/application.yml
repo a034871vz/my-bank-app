@@ -27,4 +27,4 @@ spring:
 
 services:
   gateway:
-    url: ${GATEWAY_URL:http://localhost:8081}
+    url: ${GATEWAY_URL:http://gateway-api:8081}
