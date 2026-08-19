@@ -66,10 +66,11 @@ public class AccountController {
 
     @PostMapping("/{login}/balance")
     @PreAuthorize("hasAuthority('ROLE_accounts')")
-    public ResponseEntity<AccountDto> changeBalance(@PathVariable String login, @Valid @RequestBody ChangeBalanceRequest request) {
+    public ResponseEntity<AccountDto> changeBalance(@PathVariable String login, @RequestBody ChangeBalanceRequest request) {
 
         log.info("Изменение баланса для {} на {}, key={}", login, request.amount(), request.idempotencyKey());
-        return ResponseEntity.ok(accountService.changeBalance(login, request.amount(), request.idempotencyKey()));
+        int amount = request.amount() != null ? request.amount() : 0;
+        return ResponseEntity.ok(accountService.changeBalance(login, amount, request.idempotencyKey()));
     }
 
     private String extractNameFromJwt(Jwt jwt) {

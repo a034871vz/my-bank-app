@@ -34,10 +34,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 @TestPropertySource(properties = {
         "spring.main.allow-bean-definition-overriding=true",
-        "spring.cloud.consul.enabled=false",
-        "spring.cloud.consul.discovery.enabled=false",
-        "spring.cloud.discovery.enabled=false",
-        "accounts-service.url=http://localhost:8080",
+        "services.accounts.url=http://localhost:8080",
         "spring.autoconfigure.exclude=" +
                 "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration," +
