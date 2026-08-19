@@ -8,27 +8,27 @@
 
 # Структура проекта
 
-| Подпроект | Описание |
-|-----------|----------|
-| `front-ui` | Веб-интерфейс банка (Thymeleaf) |
-| `gateway-api` | API Gateway (Spring Cloud Gateway) |
-| `accounts-service` | Управление аккаунтами и балансами |
-| `cash-service` | Пополнение и снятие средств |
-| `transfer-service` | Переводы между счетами |
+| Подпроект               | Описание                           |
+| ----------------------- | ---------------------------------- |
+| `front-ui`              | Веб-интерфейс банка (Thymeleaf)    |
+| `gateway-api`           | API Gateway (Spring Cloud Gateway) |
+| `accounts-service`      | Управление аккаунтами и балансами  |
+| `cash-service`          | Пополнение и снятие средств        |
+| `transfer-service`      | Переводы между счетами             |
 | `notifications-service` | Уведомления о банковских операциях |
 
 Инфраструктура Kubernetes:
 
-| Компонент | Назначение |
-|-----------|------------|
-| PostgreSQL | Хранение данных микросервисов и Keycloak |
-| Keycloak | OAuth 2.0 / OpenID Connect сервер авторизации |
-| Kubernetes Service | Service Discovery и DNS между микросервисами |
-| ConfigMap | Конфигурация микросервисов |
-| Secret | Пароли и секреты |
-| Helm | Развёртывание приложения |
-| StatefulSet | Развёртывание PostgreSQL |
-| Deployment | Развёртывание микросервисов |
+| Компонент          | Назначение                                    |
+| ------------------ | --------------------------------------------- |
+| PostgreSQL         | Хранение данных микросервисов и Keycloak      |
+| Keycloak           | OAuth 2.0 / OpenID Connect сервер авторизации |
+| Kubernetes Service | Service Discovery и DNS между микросервисами  |
+| ConfigMap          | Конфигурация микросервисов                    |
+| Secret             | Пароли и секреты                              |
+| Helm               | Развёртывание приложения                      |
+| StatefulSet        | Развёртывание PostgreSQL                      |
+| Deployment         | Развёртывание микросервисов                   |
 
 ---
 
@@ -36,17 +36,15 @@
 
 В Kubernetes Service Discovery реализуется штатными средствами Kubernetes.
 
-Каждый микросервис имеет собственный Kubernetes Service, например:
+Каждый микросервис имеет собственный Kubernetes Service:
 
-- `accounts-service:8080`
-- `cash-service:8080`
-- `transfer-service:8080`
-- `notifications-service:8080`
-- `gateway-api:8081`
-- `keycloak:8080`
-- `postgres:5432`
-
-Поэтому для взаимодействия между сервисами не требуется отдельный Service Discovery сервер.
+* `accounts-service:8080`
+* `cash-service:8080`
+* `transfer-service:8080`
+* `notifications-service:8080`
+* `gateway-api:8081`
+* `keycloak:8080`
+* `postgres:5432`
 
 ```mermaid
 flowchart LR
@@ -91,8 +89,6 @@ flowchart LR
 
 # Service Discovery
 
-Вместо Consul используется встроенный механизм Service Discovery Kubernetes.
-
 Каждый микросервис разворачивается вместе с Kubernetes Service.
 
 Например:
@@ -120,8 +116,6 @@ cash-service.bank.svc.cluster.local
 ```text
 http://accounts-service:8080
 ```
-
-Поэтому отдельный Consul, Eureka или ZooKeeper для Service Discovery не используется.
 
 ---
 
@@ -185,7 +179,7 @@ Authorization Code Flow
 Client Credentials Flow
 ```
 
-JWT пользователя передаётся:
+JWT пользователя передаётся по цепочке:
 
 ```text
 Front UI
@@ -212,30 +206,11 @@ notifications-service
 
 ---
 
-# Kubernetes
-
-Приложение разворачивается локально в Kubernetes.
-
-Поддерживается любой локальный Kubernetes, например:
-
-- Rancher Desktop
-- Minikube
-- Kind
-- Colima
-
-В текущей конфигурации используется namespace:
-
-```text
-bank
-```
-
----
-
 # Helm
 
 Для развёртывания используется Helm.
 
-Проект состоит из:
+Проект состоит из umbrella chart и subcharts:
 
 ```text
 helm/
@@ -243,6 +218,7 @@ helm/
     ├── Chart.yaml
     ├── values.yaml
     ├── templates/
+    │   └── tests/
     └── charts/
         ├── postgres/
         ├── keycloak/
@@ -254,7 +230,7 @@ helm/
         └── front-ui/
 ```
 
-Микросервисы оформлены в виде Helm subcharts.
+Микросервисы и инфраструктурные компоненты оформлены в виде Helm subcharts.
 
 Все компоненты объединены общим umbrella chart.
 
@@ -278,6 +254,7 @@ StatefulSet
 Service
 PersistentVolumeClaim
 Secret
+ConfigMap
 ```
 
 Для Keycloak используются:
@@ -286,6 +263,7 @@ Secret
 Deployment
 Service
 Secret
+ConfigMap
 ```
 
 ---
@@ -304,7 +282,7 @@ POSTGRES_DB=bankdb
 POSTGRES_SCHEMA=accounts
 ```
 
-и:
+Секретные значения:
 
 ```text
 POSTGRES_PASSWORD
@@ -339,6 +317,8 @@ keycloak
 
 Таким образом реализован подход Database per Service на уровне схем PostgreSQL.
 
+PostgreSQL использует PersistentVolumeClaim, поэтому данные сохраняются независимо от перезапуска Pod.
+
 ---
 
 # Liquibase
@@ -356,29 +336,33 @@ transfer-service -> transfer
 notifications-service -> notifications
 ```
 
+Начальные схемы PostgreSQL создаются при инициализации пустого data directory.
+
+> Важно: Kubernetes ConfigMap с `init.sql` монтируется в стандартную директорию PostgreSQL `/docker-entrypoint-initdb.d/`. Скрипты из этой директории выполняются только при первой инициализации пустого каталога данных. При существующем PVC повторно они не выполняются.
+
 ---
 
 # Функциональность
 
 ## Front UI
 
-- Авторизация через Keycloak
-- Просмотр аккаунта
-- Редактирование имени и фамилии
-- Редактирование даты рождения
-- Просмотр баланса
-- Пополнение счёта
-- Снятие средств
-- Перевод средств между счетами
+* Авторизация через Keycloak
+* Просмотр аккаунта
+* Редактирование имени и фамилии
+* Редактирование даты рождения
+* Просмотр баланса
+* Пополнение счёта
+* Снятие средств
+* Перевод средств между счетами
 
 ---
 
 ## Gateway API
 
-- Единая точка входа
-- Маршрутизация запросов
-- Проверка JWT
-- Передача пользовательского JWT в микросервисы
+* Единая точка входа
+* Маршрутизация запросов
+* Проверка JWT
+* Передача пользовательского JWT в микросервисы
 
 Gateway используется как Spring Cloud Gateway.
 
@@ -388,73 +372,73 @@ Gateway используется как Spring Cloud Gateway.
 
 ## Accounts Service
 
-- Хранение пользователей
-- Хранение баланса
-- Автоматическое создание аккаунта
-- Редактирование данных аккаунта
-- Получение списка аккаунтов
-- Изменение баланса
-- Идемпотентная обработка операций
+* Хранение пользователей
+* Хранение баланса
+* Автоматическое создание аккаунта
+* Редактирование данных аккаунта
+* Получение списка аккаунтов
+* Изменение баланса
+* Идемпотентная обработка операций
 
 ---
 
 ## Cash Service
 
-- Пополнение счёта
-- Снятие средств
-- Проверка достаточности средств
-- Взаимодействие с Accounts
-- Отправка уведомлений
-- Saga Pattern
-- Outbox Pattern
+* Пополнение счёта
+* Снятие средств
+* Проверка достаточности средств
+* Взаимодействие с Accounts
+* Отправка уведомлений
+* Saga Pattern
+* Outbox Pattern
 
 ---
 
 ## Transfer Service
 
-- Переводы между пользователями
-- Проверка самоперевода
-- Проверка баланса
-- Снятие средств со счёта отправителя
-- Пополнение счёта получателя
-- Saga Pattern
-- Компенсация ошибок
-- Outbox Pattern
-- Отправка уведомлений
+* Переводы между пользователями
+* Проверка самоперевода
+* Проверка баланса
+* Снятие средств со счёта отправителя
+* Пополнение счёта получателя
+* Saga Pattern
+* Компенсация ошибок
+* Outbox Pattern
+* Отправка уведомлений
 
 ---
 
 ## Notifications Service
 
-- Получение уведомлений
-- Идемпотентная обработка
-- Логирование банковских операций
+* Получение уведомлений
+* Идемпотентная обработка
+* Логирование банковских операций
 
 ---
 
 # Технологии
 
-- Java 21
-- Spring Boot 3.4
-- Spring MVC
-- Spring Data JPA
-- Spring Security
-- Spring OAuth2 Client
-- Spring OAuth2 Resource Server
-- Spring Cloud Gateway
-- PostgreSQL
-- Liquibase
-- Keycloak
-- Kubernetes
-- Helm
-- Docker
-- Maven
-- Thymeleaf
-- JUnit 5
-- Mockito
-- Testcontainers
-- Spring Cloud Contract
-- Lombok
+* Java 21
+* Spring Boot 3.4
+* Spring MVC
+* Spring Data JPA
+* Spring Security
+* Spring OAuth2 Client
+* Spring OAuth2 Resource Server
+* Spring Cloud Gateway
+* PostgreSQL
+* Liquibase
+* Keycloak
+* Kubernetes
+* Helm
+* Docker
+* Maven
+* Thymeleaf
+* JUnit 5
+* Mockito
+* Testcontainers
+* Spring Cloud Contract
+* Lombok
 
 ---
 
@@ -469,8 +453,6 @@ PostgreSQL
 Keycloak
 ```
 
-Consul в проекте больше не используется.
-
 Пример запуска:
 
 ```bash
@@ -481,7 +463,7 @@ docker compose -f docker-compose-local.yml up -d
 
 ```text
 PostgreSQL: localhost:5432
-Keycloak:    localhost:8082
+Keycloak:   localhost:8082
 ```
 
 Микросервисы при этом можно запускать из IDE или через Maven.
@@ -516,7 +498,7 @@ kubectl get nodes
 kubectl create namespace bank
 ```
 
-Если namespace уже существует, команда завершится с ошибкой. В таком случае его создавать повторно не требуется.
+Если namespace уже существует, повторно создавать его не требуется.
 
 Проверить:
 
@@ -528,15 +510,13 @@ kubectl get namespaces
 
 # Сборка Docker-образов
 
-Перед развёртыванием микросервисов необходимо собрать Docker-образы:
+Перед развёртыванием микросервисов необходимо собрать Java-проект:
 
 ```bash
 mvn clean package -DskipTests
 ```
 
-Затем собрать образы микросервисов.
-
-Например:
+Затем собрать Docker-образы микросервисов:
 
 ```bash
 docker build -t accounts-service:latest -f accounts-service/Dockerfile .
@@ -547,7 +527,7 @@ docker build -t gateway-api:latest -f gateway-api/Dockerfile .
 docker build -t front-ui:latest -f front-ui/Dockerfile .
 ```
 
-перед сборкой образов.
+Если используется локальный Kubernetes, Docker-образы должны быть доступны Kubernetes runtime.
 
 ---
 
@@ -559,10 +539,22 @@ docker build -t front-ui:latest -f front-ui/Dockerfile .
 helm lint ./helm/bank
 ```
 
-Также можно посмотреть итоговый Kubernetes YAML:
+Проверить итоговый Kubernetes YAML:
 
 ```bash
 helm template bank ./helm/bank
+```
+
+Также можно проверить конкретный тестовый manifest:
+
+```bash
+helm template bank ./helm/bank | Select-String "helm.sh/hook"
+```
+
+Для проверки upgrade без применения изменений:
+
+```bash
+helm upgrade --dry-run bank ./helm/bank -n bank
 ```
 
 ---
@@ -573,6 +565,14 @@ helm template bank ./helm/bank
 
 ```bash
 helm install bank ./helm/bank \
+  --namespace bank \
+  --create-namespace
+```
+
+Или использовать универсальный вариант:
+
+```bash
+helm upgrade --install bank ./helm/bank \
   --namespace bank \
   --create-namespace
 ```
@@ -600,12 +600,17 @@ helm upgrade bank ./helm/bank \
   --namespace bank
 ```
 
-При необходимости можно принудительно обновить:
+Или:
 
 ```bash
-helm upgrade bank ./helm/bank \
-  --namespace bank \
-  --install
+helm upgrade --install bank ./helm/bank \
+  --namespace bank
+```
+
+После обновления рекомендуется проверить состояние:
+
+```bash
+kubectl get pods -n bank
 ```
 
 ---
@@ -624,23 +629,25 @@ helm uninstall bank -n bank
 kubectl delete namespace bank
 ```
 
+> При удалении namespace Kubernetes удалит находящиеся в нём ресурсы. PersistentVolume зависит от используемого StorageClass и политики reclaim.
+
 ---
 
 # Проверка состояния Kubernetes
 
-Посмотреть pods:
+Посмотреть Pods:
 
 ```bash
 kubectl get pods -n bank
 ```
 
-Посмотреть services:
+Посмотреть Services:
 
 ```bash
 kubectl get svc -n bank
 ```
 
-Посмотреть deployments:
+Посмотреть Deployments:
 
 ```bash
 kubectl get deployments -n bank
@@ -656,6 +663,12 @@ kubectl get statefulsets -n bank
 
 ```bash
 kubectl get pvc -n bank
+```
+
+Посмотреть все ресурсы:
+
+```bash
+kubectl get all -n bank
 ```
 
 ---
@@ -692,6 +705,18 @@ kubectl logs -n bank deployment/notifications-service
 kubectl logs -n bank deployment/gateway-api
 ```
 
+Для Keycloak:
+
+```bash
+kubectl logs -n bank deployment/keycloak
+```
+
+Для PostgreSQL:
+
+```bash
+kubectl logs -n bank statefulset/postgres
+```
+
 ---
 
 # Доступ к сервисам
@@ -709,13 +734,27 @@ http://notifications-service:8080
 
 Gateway обращается к микросервисам через их Kubernetes Service.
 
-Front UI обращается к Gateway через:
+Front UI обращается к Gateway через Kubernetes Service:
 
 ```text
 http://gateway-api:8081
 ```
 
 или через внешний адрес Gateway, если Front UI запускается вне Kubernetes.
+
+Для локального доступа к сервису можно использовать `kubectl port-forward`.
+
+Например:
+
+```bash
+kubectl port-forward -n bank svc/gateway-api 8081:8081
+```
+
+После этого Gateway будет доступен локально по адресу:
+
+```text
+http://localhost:8081
+```
 
 ---
 
@@ -745,6 +784,18 @@ Token endpoint:
 http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token
 ```
 
+Для доступа к административной консоли с локального компьютера можно выполнить:
+
+```bash
+kubectl port-forward -n bank svc/keycloak 8080:8080
+```
+
+После этого:
+
+```text
+http://localhost:8080/admin
+```
+
 ---
 
 # Keycloak
@@ -757,34 +808,43 @@ http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token
 bank-realm
 ```
 
+Realm импортируется из файла:
+
+```text
+bank-realm.json
+```
+
+через ConfigMap и параметр:
+
+```yaml
+importRealm:
+  enabled: true
+```
+
 В realm настроены OAuth 2.0 clients:
 
-- `front-ui`
-- `accounts-service`
-- `cash-service`
-- `transfer-service`
-- `notifications-service`
+* `front-ui`
+* `accounts-service`
+* `cash-service`
+* `transfer-service`
+* `notifications-service`
 
 Используемые роли:
 
-- `user`
-- `accounts`
-- `cash`
-- `transfer`
-- `notifications`
+* `user`
+* `accounts`
+* `cash`
+* `transfer`
+* `notifications`
 
 ---
 
 # Создание пользователя Keycloak
 
-Открыть административную консоль Keycloak.
-
-При локальном развёртывании адрес зависит от способа публикации Keycloak наружу.
-
-По умолчанию используются:
+Открыть административную консоль Keycloak:
 
 ```text
-admin / admin
+http://localhost:8080/admin
 ```
 
 После входа:
@@ -805,6 +865,8 @@ Add User
 user
 ```
 
+Учётные данные администратора задаются через Helm values и Kubernetes Secret.
+
 ---
 
 # Helm values
@@ -817,18 +879,18 @@ helm/bank/values.yaml
 
 В нём задаются:
 
-- включение/выключение subcharts;
-- Docker images;
-- PostgreSQL;
-- Keycloak;
-- Kubernetes Services;
-- переменные окружения;
-- ConfigMaps;
-- Secrets;
-- количество реплик;
-- ресурсы контейнеров;
-- настройки Gateway;
-- настройки Front UI.
+* включение/выключение subcharts;
+* Docker images;
+* PostgreSQL;
+* Keycloak;
+* Kubernetes Services;
+* переменные окружения;
+* ConfigMaps;
+* Secrets;
+* количество реплик;
+* ресурсы контейнеров;
+* настройки Gateway;
+* настройки Front UI.
 
 Например:
 
@@ -852,6 +914,15 @@ front-ui:
   enabled: true
 ```
 
+Для PostgreSQL в umbrella chart также задаётся Service:
+
+```yaml
+postgres:
+  service:
+    type: ClusterIP
+    port: 5432
+```
+
 ---
 
 # Развёртывание отдельных сервисов
@@ -872,41 +943,242 @@ helm install cash-service ./helm/bank/charts/cash-service \
   --namespace bank
 ```
 
-Однако для полноценного запуска приложения рекомендуется использовать umbrella chart.
+Однако для полноценного запуска приложения рекомендуется использовать umbrella chart:
+
+```bash
+helm upgrade --install bank ./helm/bank \
+  --namespace bank \
+  --create-namespace
+```
 
 ---
 
-# Тестирование Helm Charts
+# Helm Tests
 
-Проверка Helm chart:
+Для проверки развёрнутого Helm release используются встроенные Helm Tests.
 
-```bash
-helm lint ./helm/bank
+Helm Test представляет собой Kubernetes resource, обычно Pod, помеченный специальной аннотацией:
+
+```yaml
+annotations:
+  "helm.sh/hook": test
 ```
 
-Проверка сгенерированных Kubernetes manifests:
-
-```bash
-helm template bank ./helm/bank
-```
-
-Для Helm-тестов:
+Такой Pod запускается командой:
 
 ```bash
 helm test bank -n bank
 ```
 
-Helm tests располагаются в соответствующих chart:
+Результат теста определяется кодом завершения контейнера:
 
 ```text
-templates/tests/
+exit code 0     -> тест пройден
+exit code != 0  -> тест не пройден
 ```
+
+Helm Tests находятся в директории:
+
+```text
+helm/bank/templates/tests/
+```
+
+Для данного проекта используются тесты доступности основных компонентов приложения.
+
+Примерная структура:
+
+```text
+helm/bank/
+└── templates/
+    └── tests/
+        ├── test-postgres.yaml
+        ├── test-accounts.yaml
+        ├── test-cash.yaml
+        ├── test-front.yaml
+        ├── test-gateway.yaml
+        ├── test-keycloak.yaml
+        ├── test-notifications.yaml
+        └── test-transfer.yaml
+```
+
+---
+
+# Запуск Helm Tests
+
+Перед запуском тестов release должен быть установлен:
+
+```bash
+helm list -n bank
+```
+
+После установки или обновления release запускаются тесты:
+
+```bash
+helm test bank -n bank
+```
+
+Пример успешного результата:
+
+```text
+NAME: bank
+LAST DEPLOYED: Wed Aug 19 21:47:23 2026
+NAMESPACE: bank
+STATUS: deployed
+REVISION: 8
+DESCRIPTION: Upgrade complete
+
+TEST SUITE:     postgres-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-accounts-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-cash-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-front-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-gateway-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-keycloak-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-notifications-test
+Phase:          Succeeded
+
+TEST SUITE:     bank-transfer-test
+Phase:          Succeeded
+```
+
+Если все тесты имеют:
+
+```text
+Phase: Succeeded
+```
+
+это означает, что Helm Test успешно завершил все зарегистрированные тестовые Pod.
+
+---
+
+# Проверка тестовых Pod
+
+После выполнения:
+
+```bash
+helm test bank -n bank
+```
+
+можно посмотреть тестовые Pod:
+
+```bash
+kubectl get pods -n bank
+```
+
+Например:
+
+```text
+NAME                                      READY   STATUS      RESTARTS   AGE
+accounts-service-...                      1/1     Running     0          10m
+cash-service-...                          1/1     Running     0          10m
+gateway-api-...                           1/1     Running     0          10m
+keycloak-...                              1/1     Running     0          10m
+postgres-0                                1/1     Running     0          10m
+bank-accounts-test                        0/1     Completed   0          20s
+bank-cash-test                            0/1     Completed   0          18s
+bank-front-test                           0/1     Completed   0          16s
+bank-gateway-test                         0/1     Completed   0          14s
+bank-keycloak-test                        0/1     Completed   0          12s
+bank-notifications-test                   0/1     Completed   0          10s
+bank-transfer-test                        0/1     Completed   0          8s
+postgres-test                             0/1     Completed   0          22s
+```
+
+Статус:
+
+```text
+Completed
+```
+
+является нормальным результатом для тестового Pod.
+
+Тестовый Pod запускает команду, проверяет доступность сервиса и завершается.
+
+---
+
+# Логи Helm Tests
+
+Для просмотра логов конкретного теста:
+
+```bash
+kubectl logs -n bank bank-accounts-test
+```
+
+Например:
+
+```bash
+kubectl logs -n bank postgres-test
+```
+
+или:
+
+```bash
+kubectl logs -n bank bank-gateway-test
+```
+
+Если тест использует `wget` или другую команду проверки HTTP, успешное выполнение команды означает завершение контейнера с `exit code 0`.
+
+---
+
+# Обновление Helm Tests
+
+Если в `templates/tests/` был добавлен новый тест, необходимо обновить Helm release:
+
+```bash
+helm upgrade bank ./helm/bank \
+  --namespace bank
+```
+
+или:
+
+```bash
+helm upgrade --install bank ./helm/bank \
+  --namespace bank
+```
+
+После этого можно запустить:
+
+```bash
+helm test bank -n bank
+```
+
+Helm покажет все тестовые suites, которые присутствуют в текущей версии release.
+
+---
+
+# Проверка Helm Tests без установки
+
+Перед применением изменений можно проверить, что тестовые шаблоны корректно рендерятся:
+
+```bash
+helm template bank ./helm/bank
+```
+
+Также можно использовать:
+
+```bash
+helm upgrade --dry-run bank ./helm/bank \
+  --namespace bank
+```
+
+Это позволяет обнаружить ошибки Helm-шаблонов до фактического обновления release.
 
 ---
 
 # Тестирование приложения
 
-Запустить все тесты:
+Запустить все Java-тесты:
 
 ```bash
 mvn test
@@ -927,12 +1199,16 @@ mvn -pl front-ui test
 
 # Типы тестов
 
-| Тип | Технологии |
-|-----|------------|
-| Unit | JUnit 5 + Mockito |
-| Integration | Testcontainers + MockMvc |
-| Contract | Spring Cloud Contract |
-| Helm | Helm lint + Helm template + Helm test |
+| Тип         | Технологии                            |
+| ----------- | ------------------------------------- |
+| Unit        | JUnit 5 + Mockito                     |
+| Integration | Testcontainers + MockMvc              |
+| Contract    | Spring Cloud Contract                 |
+| Helm        | Helm lint + Helm template + Helm test |
+
+Helm Tests проверяют корректность взаимодействия уже развёрнутых Kubernetes-сервисов.
+
+Они не заменяют Java unit/integration/contract tests, а проверяют инфраструктурный уровень после установки Helm release.
 
 ---
 
@@ -946,8 +1222,6 @@ mvn -pl front-ui test
 AccountsClientContractTest
 NotificationsClientContractTest
 ```
-
-В тестах Service Discovery Kubernetes и Consul не требуются.
 
 Для контрактных тестов адрес downstream-сервиса задаётся непосредственно через test properties.
 
@@ -984,43 +1258,7 @@ Keycloak
 Kubernetes + Helm
 ```
 
-Старый Docker Compose со следующими компонентами больше не используется:
-
-```text
-Consul
-gateway-api
-front-ui
-accounts-service
-cash-service
-transfer-service
-notifications-service
-```
-
 Микросервисы разворачиваются в Kubernetes.
-
----
-
-# Service Discovery: до и после
-
-## Ранее
-
-Использовался:
-
-```text
-Consul
-```
-
-Микросервисы регистрировались в Consul и получали адреса через Service Discovery.
-
-## Сейчас
-
-Используется:
-
-```text
-Kubernetes Service
-+
-Kubernetes DNS
-```
 
 Например:
 
@@ -1034,17 +1272,9 @@ Gateway
    +----> http://transfer-service:8080
 ```
 
-Consul больше не требуется.
-
 ---
 
-# Externalized Configuration: до и после
-
-## Ранее
-
-Конфигурация могла храниться и передаваться через внешние системы конфигурации и переменные Consul.
-
-## Сейчас
+# Externalized Configuration
 
 Используются штатные Kubernetes-механизмы:
 
@@ -1076,22 +1306,23 @@ Secret
 
 # Используемые паттерны
 
-| Паттерн | Реализация |
-|----------|------------|
-| API Gateway | Spring Cloud Gateway |
-| Service Discovery | Kubernetes Service + DNS |
-| Externalized Configuration | ConfigMap |
-| Secrets Management | Kubernetes Secret |
-| Database per Service | PostgreSQL schemas |
-| Database Deployment | Kubernetes StatefulSet |
-| Microservice Deployment | Kubernetes Deployment |
-| Saga Pattern | cash-service, transfer-service |
-| Outbox Pattern | cash-service, transfer-service |
-| Idempotency | accounts-service, notifications-service |
-| OAuth2 / JWT | Keycloak |
-| Authorization Code Flow | front-ui |
-| Client Credentials Flow | микросервисы |
+| Паттерн                    | Реализация                              |
+| -------------------------- | --------------------------------------- |
+| API Gateway                | Spring Cloud Gateway                    |
+| Service Discovery          | Kubernetes Service + DNS                |
+| Externalized Configuration | ConfigMap                               |
+| Secrets Management         | Kubernetes Secret                       |
+| Database per Service       | PostgreSQL schemas                      |
+| Database Deployment        | Kubernetes StatefulSet                  |
+| Microservice Deployment    | Kubernetes Deployment                   |
+| Saga Pattern               | cash-service, transfer-service          |
+| Outbox Pattern             | cash-service, transfer-service          |
+| Idempotency                | accounts-service, notifications-service |
+| OAuth2 / JWT               | Keycloak                                |
+| Authorization Code Flow    | front-ui                                |
+| Client Credentials Flow    | микросервисы                            |
 
+---
 
 # Жизненный цикл приложения
 
@@ -1106,25 +1337,29 @@ Secret
         ↓
 4. Создать namespace bank
         ↓
-5. Установить umbrella Helm chart
+5. Выполнить helm lint
         ↓
-6. Kubernetes создаёт PostgreSQL
+6. Установить umbrella Helm chart
         ↓
-7. Kubernetes создаёт Keycloak
+7. Kubernetes создаёт PostgreSQL
         ↓
-8. Kubernetes создаёт микросервисы
+8. Kubernetes создаёт Keycloak
         ↓
-9. Kubernetes создаёт Services
+9. Kubernetes создаёт микросервисы
         ↓
-10. Kubernetes DNS обеспечивает Service Discovery
+10. Kubernetes создаёт Services
         ↓
-11. Liquibase создаёт схемы и таблицы
+11. Kubernetes DNS обеспечивает Service Discovery
         ↓
-12. Front UI → Gateway
+12. Liquibase создаёт схемы и таблицы
         ↓
-13. Gateway → микросервисы
+13. Запустить Helm Tests
         ↓
-14. Микросервисы → Keycloak / другие микросервисы
+14. Front UI → Gateway
+        ↓
+15. Gateway → микросервисы
+        ↓
+16. Микросервисы → Keycloak / другие микросервисы
 ```
 
 ---
@@ -1165,4 +1400,30 @@ kubectl get svc -n bank
 kubectl get statefulsets -n bank
 ```
 
-После того как все Pod находятся в состоянии `Running`:
+После того как все основные Pod находятся в состоянии `Running`, запустить Helm Tests:
+
+```bash
+helm test bank -n bank
+```
+
+Успешным считается результат:
+
+```text
+Phase: Succeeded
+```
+
+для каждого тестового suite.
+
+После выполнения тестов проверить:
+
+```bash
+kubectl get pods -n bank
+```
+
+Тестовые Pod могут иметь статус:
+
+```text
+Completed
+```
+
+что является нормальным поведением Helm Tests.
