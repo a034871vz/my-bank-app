@@ -5,11 +5,13 @@ server:
 spring:
   application:
     name: cash-service
+
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/bankdb?currentSchema=cash
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/${POSTGRES_DB:bankdb}?currentSchema=${POSTGRES_SCHEMA:public}
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+
   jpa:
     hibernate:
       ddl-auto: none
@@ -17,27 +19,19 @@ spring:
     properties:
       hibernate:
         default_schema: cash
+
   liquibase:
     enabled: true
     change-log: classpath:db/changelog-master.yaml
     default-schema: cash
-  cloud:
-    consul:
-      host: ${CONSUL_HOST:localhost}
-      port: 18500
-      discovery:
-        enabled: true
-        prefer-ip-address: ${CONSUL_PREFER_IP:false}
-        hostname: ${CONSUL_DISCOVERY_HOSTNAME:localhost}
-        instance-id: ${spring.application.name}:${random.value}
-        heartbeat:
-          enabled: true
-        health-check-enabled: false
+
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost/realms/bank-realm}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
+
       client:
         registration:
           cash-service:
@@ -45,10 +39,14 @@ spring:
             client-id: cash-service
             client-secret: ${CASH_SERVICE_SECRET:default-secret}
             authorization-grant-type: client_credentials
+
         provider:
           keycloak:
-            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token}
 
 services:
-  gateway:
-    url: ${GATEWAY_URL:http://localhost:8081}
+  accounts:
+    url: ${ACCOUNTS_URL:http://localhost:8083}
+
+  notifications:
+    url: ${NOTIFICATIONS_URL:http://localhost:8086}

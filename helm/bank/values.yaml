@@ -1,0 +1,144 @@
+global:
+  namespace: bank
+  image:
+    registry: ""
+    tag: "latest"
+
+postgres:
+  enabled: true
+  fullnameOverride: postgres
+  env:
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+  secret:
+    POSTGRES_PASSWORD: "postgres"
+
+keycloak:
+  enabled: true
+  fullnameOverride: keycloak
+  replicaCount: 1
+  image:
+    repository: quay.io/keycloak/keycloak
+    tag: "26.3"
+  service:
+    type: ClusterIP
+    port: 8080
+  env:
+    KC_DB: "postgres"
+    KC_DB_URL: "jdbc:postgresql://postgres:5432/bankdb?currentSchema=keycloak"
+    KC_DB_USERNAME: "postgres"
+    KC_DB_SCHEMA: "keycloak"
+
+    KEYCLOAK_ADMIN: "admin"
+
+    KC_HOSTNAME: "http://localhost"
+    KC_HOSTNAME_STRICT: "false"
+    KC_HTTP_ENABLED: "true"
+    KC_PROXY_HEADERS: "xforwarded"
+
+  secret:
+    KC_DB_PASSWORD: "postgres"
+    KEYCLOAK_ADMIN_PASSWORD: "admin"
+  importRealm:
+    enabled: true
+    realmName: bank-realm
+
+accounts-service:
+  enabled: true
+  fullnameOverride: accounts-service
+  env:
+    SERVER_PORT: "8080"
+    POSTGRES_HOST: "postgres"
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+    POSTGRES_SCHEMA: "accounts"
+
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost/realms/bank-realm"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+
+  secret:
+    POSTGRES_PASSWORD: "postgres"
+    ACCOUNTS_SERVICE_SECRET: "dsz7HLHr71JlpoLBrV85nlYNNw5ZNd5a"
+
+cash-service:
+  enabled: true
+  fullnameOverride: cash-service
+  env:
+    SERVER_PORT: "8080"
+    POSTGRES_HOST: "postgres"
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+    POSTGRES_SCHEMA: "cash"
+
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost/realms/bank-realm"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+
+    SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI: "http://localhost/realms/bank-realm/protocol/openid-connect/auth"
+    SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token"
+    SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+
+    ACCOUNTS_URL: "http://accounts-service:8080"
+    NOTIFICATIONS_URL: "http://notifications-service:8080"
+
+  secret:
+    POSTGRES_PASSWORD: "postgres"
+    CASH_SERVICE_SECRET: "40fnJ7Hr21blvSB7JC7yAyW4advgQyA"
+
+transfer-service:
+  enabled: true
+  fullnameOverride: transfer-service
+  env:
+    SERVER_PORT: "8080"
+    POSTGRES_HOST: "postgres"
+    POSTGRES_DB: "bankdb"
+    POSTGRES_USER: "postgres"
+    POSTGRES_SCHEMA: "transfer"
+
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost/realms/bank-realm"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+
+    ACCOUNTS_URL: "http://accounts-service:8080"
+    NOTIFICATIONS_URL: "http://notifications-service:8080"
+  secret:
+    POSTGRES_PASSWORD: "postgres"
+    TRANSFER_SERVICE_SECRET: "VaaGI4WTA2Zr3MoqSIE7eSbpERzSFiZn"
+
+notifications-service:
+  enabled: true
+  fullnameOverride: notifications-service
+  env:
+    SERVER_PORT: "8080"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost/realms/bank-realm"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+  secret:
+    NOTIFICATIONS_SERVICE_SECRET: "I1SVYh6VwzI3TN56jx8f4XQLHEBJpO2x"
+
+gateway-api:
+  enabled: true
+  fullnameOverride: gateway-api
+  image:
+    repository: gateway-api
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8081
+  env:
+    SERVER_PORT: "8081"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost/realms/bank-realm"
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+    CASH_SERVICE_URL: "http://cash-service:8080"
+    TRANSFER_SERVICE_URL: "http://transfer-service:8080"
+
+front-ui:
+  enabled: true
+  fullnameOverride: front-ui
+  service:
+    port: 8080
+    type: ClusterIP
+  env:
+    SERVER_PORT: "8080"
+    SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI: "http://localhost/realms/bank-realm/protocol/openid-connect/auth"
+    SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token"
+    SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs"
+
+    GATEWAY_URL: "http://gateway-api:8081"

@@ -5,18 +5,7 @@ server:
 spring:
   application:
     name: front-ui
-  cloud:
-    consul:
-      host: ${CONSUL_HOST:localhost}
-      port: 18500
-      discovery:
-        enabled: true
-        prefer-ip-address: ${CONSUL_PREFER_IP:false}
-        hostname: ${CONSUL_DISCOVERY_HOSTNAME:localhost}
-        instance-id: ${spring.application.name}:${random.value}
-        heartbeat:
-          enabled: true
-        health-check-enabled: false
+
   security:
     oauth2:
       client:
@@ -28,8 +17,11 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
         provider:
           keycloak:
-            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
+            authorization-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI:http://localhost/realms/bank-realm/protocol/openid-connect/auth}
+            token-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token}
+            jwk-set-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
             user-name-attribute: preferred_username
+
   thymeleaf:
     cache: false
 

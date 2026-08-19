@@ -1,43 +1,38 @@
 server:
-  port: ${SERVER_PORT:0}
+  port: ${SERVER_PORT:8080}
 
 spring:
   application:
     name: accounts-service
+
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/bankdb?currentSchema=accounts
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/${POSTGRES_DB:bankdb}?currentSchema=${POSTGRES_SCHEMA:public}
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+
   jpa:
     hibernate:
       ddl-auto: none
     show-sql: true
     properties:
       hibernate:
-        default_schema: accounts
+        default_schema: ${POSTGRES_SCHEMA:public}
+
   liquibase:
     enabled: true
     change-log: classpath:db/changelog-master.yaml
-    default-schema: accounts
-  cloud:
-    consul:
-      host: ${CONSUL_HOST:localhost}
-      port: 18500
-      discovery:
-        enabled: true
-        prefer-ip-address: ${CONSUL_PREFER_IP:false}
-        hostname: ${CONSUL_DISCOVERY_HOSTNAME:localhost}
-        instance-id: ${spring.application.name}:${random.value}
-        heartbeat:
-          enabled: true
-        health-check-enabled: false
+    default-schema: ${POSTGRES_SCHEMA:public}
+
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8082/realms/bank-realm}
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost/realms/bank-realm}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
 
-services:
-  gateway:
-    url: ${GATEWAY_URL:http://localhost:8081}
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

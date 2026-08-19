@@ -1,6 +1,5 @@
 package ru.yandex.practicum.controller;
 
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +26,7 @@ public class NotificationController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_notifications')")
-    public ResponseEntity<NotificationResponse> notify(@Valid @RequestBody NotificationRequest request,
+    public ResponseEntity<NotificationResponse> notify(@RequestBody NotificationRequest request,
                                                        @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey) {
 
         log.info("Получено уведомление типа {} для {}, key={}", request.type(), request.login(), idempotencyKey);

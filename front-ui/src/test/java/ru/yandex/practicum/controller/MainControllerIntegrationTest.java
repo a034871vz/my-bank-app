@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -123,9 +124,8 @@ class MainControllerIntegrationTest {
                                 .attributes(defaultAttrs()))
                         .param("name", "Петров Петр")
                         .param("birthdate", "1995-03-10"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("main"))
-                .andExpect(model().attribute("info", "Данные сохранены"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"));
 
         verify(gatewayClient).updateAccount("Петров Петр", java.time.LocalDate.of(1995, 3, 10));
     }
@@ -134,12 +134,8 @@ class MainControllerIntegrationTest {
     @DisplayName("POST /cash DEPOSIT: должен пополнить баланс")
     void cashDeposit_ShouldIncreaseBalance() throws Exception {
         CashResponse cashResponse = new CashResponse(TEST_LOGIN, "DEPOSIT", 500, 1500, "Положено 500 руб");
-        AccountResponse account = new AccountResponse(TEST_LOGIN, TEST_NAME, "2000-05-15", 1500);
-        List<AccountResponse> accounts = List.of(account);
 
         when(gatewayClient.processCash("DEPOSIT", 500)).thenReturn(cashResponse);
-        when(gatewayClient.getMyAccount()).thenReturn(account);
-        when(gatewayClient.getAllAccounts()).thenReturn(accounts);
 
         mockMvc.perform(post("/cash")
                         .with(oauth2Login()
@@ -147,10 +143,9 @@ class MainControllerIntegrationTest {
                                 .attributes(defaultAttrs()))
                         .param("value", "500")
                         .param("action", "PUT"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("main"))
-                .andExpect(model().attribute("info", "Положено 500 руб"))
-                .andExpect(model().attribute("sum", 1500));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("info", "Положено 500 руб"));
 
         verify(gatewayClient).processCash("DEPOSIT", 500);
     }
@@ -159,12 +154,8 @@ class MainControllerIntegrationTest {
     @DisplayName("POST /cash WITHDRAW: должен списать средства")
     void cashWithdraw_ShouldDecreaseBalance() throws Exception {
         CashResponse cashResponse = new CashResponse(TEST_LOGIN, "WITHDRAW", 300, 700, "Снято 300 руб");
-        AccountResponse account = new AccountResponse(TEST_LOGIN, TEST_NAME, "2000-05-15", 700);
-        List<AccountResponse> accounts = List.of(account);
 
         when(gatewayClient.processCash("WITHDRAW", 300)).thenReturn(cashResponse);
-        when(gatewayClient.getMyAccount()).thenReturn(account);
-        when(gatewayClient.getAllAccounts()).thenReturn(accounts);
 
         mockMvc.perform(post("/cash")
                         .with(oauth2Login()
@@ -172,9 +163,9 @@ class MainControllerIntegrationTest {
                                 .attributes(defaultAttrs()))
                         .param("value", "300")
                         .param("action", "GET"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("main"))
-                .andExpect(model().attribute("info", "Снято 300 руб"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("info", "Снято 300 руб"));
 
         verify(gatewayClient).processCash("WITHDRAW", 300);
     }
@@ -182,12 +173,7 @@ class MainControllerIntegrationTest {
     @Test
     @DisplayName("POST /cash: должен показать ошибку при недостатке средств")
     void cashWithdraw_WhenInsufficientFunds_ShouldShowError() throws Exception {
-        when(gatewayClient.processCash("WITHDRAW", 2000))
-                .thenThrow(new RuntimeException("Недостаточно средств"));
-
-        AccountResponse account = new AccountResponse(TEST_LOGIN, TEST_NAME, "2000-05-15", 1000);
-        when(gatewayClient.getMyAccount()).thenReturn(account);
-        when(gatewayClient.getAllAccounts()).thenReturn(List.of(account));
+        when(gatewayClient.processCash("WITHDRAW", 2000)).thenThrow(new RuntimeException("Недостаточно средств"));
 
         mockMvc.perform(post("/cash")
                         .with(oauth2Login()
@@ -195,22 +181,19 @@ class MainControllerIntegrationTest {
                                 .attributes(defaultAttrs()))
                         .param("value", "2000")
                         .param("action", "GET"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("main"))
-                .andExpect(model().attributeExists("errors"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("errors", List.of("Ошибка операции: Недостаточно средств")));
+
+        verify(gatewayClient).processCash("WITHDRAW", 2000);
     }
 
     @Test
     @DisplayName("POST /transfer: должен выполнить перевод")
     void transfer_ShouldTransferFunds() throws Exception {
-        TransferResponse transferResponse = new TransferResponse(
-                TEST_LOGIN, "recipient", 500, 500, "Перевод выполнен");
-        AccountResponse account = new AccountResponse(TEST_LOGIN, TEST_NAME, "2000-05-15", 500);
-        List<AccountResponse> accounts = List.of(account);
+        TransferResponse transferResponse = new TransferResponse(TEST_LOGIN, "recipient", 500, 500, "Перевод выполнен");
 
         when(gatewayClient.transfer("recipient", 500)).thenReturn(transferResponse);
-        when(gatewayClient.getMyAccount()).thenReturn(account);
-        when(gatewayClient.getAllAccounts()).thenReturn(accounts);
 
         mockMvc.perform(post("/transfer")
                         .with(oauth2Login()
@@ -218,9 +201,9 @@ class MainControllerIntegrationTest {
                                 .attributes(defaultAttrs()))
                         .param("value", "500")
                         .param("login", "recipient"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("main"))
-                .andExpect(model().attribute("info", "Перевод выполнен"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("info", "Перевод выполнен"));
 
         verify(gatewayClient).transfer("recipient", 500);
     }

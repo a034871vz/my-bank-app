@@ -1,0 +1,39 @@
+PostgreSQL has been deployed successfully!
+
+Database:
+{{ .Values.env.POSTGRES_DB }}
+
+Service:
+{{ include "postgres.fullname" . }}:{{ .Values.service.port }}
+
+The PostgreSQL service is available inside the Kubernetes cluster at:
+
+{{ include "postgres.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+
+Database schemas:
+
+* accounts
+* cash
+* transfer
+* notifications
+
+To check the StatefulSet:
+
+kubectl get statefulset -n {{ .Release.Namespace }}
+
+To check the PostgreSQL pod:
+
+kubectl get pods -n {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "postgres.name" . }}"
+
+To check the PostgreSQL service:
+
+kubectl get service {{ include "postgres.fullname" . }} -n {{ .Release.Namespace }}
+
+To connect to PostgreSQL from inside the cluster:
+
+kubectl exec -it {{ include "postgres.fullname" . }}-0 -n {{ .Release.Namespace }} -- 
+psql -U {{ .Values.env.POSTGRES_USER }} -d {{ .Values.env.POSTGRES_DB }}
+
+Note:
+The init.sql script is executed only when PostgreSQL initializes
+an empty data directory. Existing PVC data will not be reinitialized.

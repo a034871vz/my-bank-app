@@ -2,6 +2,7 @@ package ru.yandex.practicum.client;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import ru.yandex.practicum.dto.AccountDto;
@@ -17,6 +18,9 @@ public class AccountsClient {
 
     private final RestClient.Builder restClientBuilder;
 
+    @Value("${services.accounts.url:http://localhost:8083}")
+    private String accountsUrl;
+
     public AccountDto changeBalance(String login, int amount, String idempotencyKey) {
         log.info("Accounts: изменение баланса для {} на {}, key={}", login, amount, idempotencyKey);
 
@@ -24,9 +28,11 @@ public class AccountsClient {
         body.put("amount", amount);
         body.put("idempotencyKey", idempotencyKey);
 
-        return restClientBuilder.build()
+        return restClientBuilder
+                .baseUrl(accountsUrl)
+                .build()
                 .post()
-                .uri("http://accounts-service/accounts/{login}/balance", login)
+                .uri("/accounts/{login}/balance", login)
                 .header("Content-Type", "application/json")
                 .body(body)
                 .retrieve()
@@ -34,8 +40,8 @@ public class AccountsClient {
                         status -> status.is4xxClientError() || status.is5xxServerError(),
                         (request, response) -> {
                             String respBody = new String(response.getBody().readAllBytes());
-                            log.error("Accounts error: {} - {}", response.getStatusCode(), respBody);
-                            throw new ValidationException("Accounts error: " + respBody);
+                            log.error("Ошибка сервиса Accounts: {} - {}", response.getStatusCode(), respBody);
+                            throw new ValidationException("Ошибка сервиса Accounts: " + respBody);
                         }
                 )
                 .body(AccountDto.class);

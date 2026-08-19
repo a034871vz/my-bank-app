@@ -33,8 +33,6 @@ public abstract class BaseContractTest {
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.liquibase.enabled", () -> "true");
-        registry.add("spring.cloud.consul.enabled", () -> "false");
-        registry.add("spring.cloud.consul.discovery.enabled", () -> "false");
     }
 
     @Autowired
