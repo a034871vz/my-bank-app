@@ -44,9 +44,6 @@ spring:
             token-uri: ${KEYCLOAK_TOKEN_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token}
 
 services:
-  gateway:
-    url: ${GATEWAY_URL:http://gateway-api:8081}
-
   accounts:
     url: ${ACCOUNTS_URL:http://accounts-service:8080}
 

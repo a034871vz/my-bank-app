@@ -21,10 +21,6 @@ resources:
     cpu: 100m
     memory: 256Mi
 
-env:
-  SERVER_PORT: "8081"
-  KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
-  ACCOUNTS_SERVICE_URL: "http://accounts-service:8080"
-  CASH_SERVICE_URL: "http://cash-service:8080"
-  TRANSFER_SERVICE_URL: "http://transfer-service:8080"
-  NOTIFICATIONS_SERVICE_URL: "http://notifications-service:8080"
+env: {}
+
+secret: {}

@@ -21,16 +21,6 @@ resources:
     cpu: 100m
     memory: 256Mi
 
-env:
-  SERVER_PORT: "8080"
-  POSTGRES_HOST: "postgres"
-  POSTGRES_DB: "bankdb"
-  POSTGRES_USER: "postgres"
-  POSTGRES_SCHEMA: "transfer"
-  KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
-  ACCOUNTS_URL: "http://accounts-service:8080"
-  NOTIFICATIONS_URL: "http://notifications-service:8080"
+env: {}
 
-secret:
-  POSTGRES_PASSWORD: "postgres"
-  TRANSFER_SERVICE_SECRET: "transfer-service-secret"
+secret: {}

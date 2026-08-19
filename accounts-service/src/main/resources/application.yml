@@ -17,20 +17,22 @@ spring:
     show-sql: true
     properties:
       hibernate:
-        default_schema: accounts
+        default_schema: ${POSTGRES_SCHEMA:public}
 
   liquibase:
     enabled: true
     change-log: classpath:db/changelog-master.yaml
-    default-schema: accounts
+    default-schema: ${POSTGRES_SCHEMA:public}
 
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_PUBLIC_ISSUER_URI:http://localhost/realms/bank-realm}
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost/realms/bank-realm}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
 
-services:
-  gateway:
-    url: ${GATEWAY_URL:http://gateway-api:8081}
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

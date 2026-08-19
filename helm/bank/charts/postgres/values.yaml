@@ -21,9 +21,6 @@ resources:
     cpu: 100m
     memory: 256Mi
 
-env:
-  POSTGRES_DB: "bankdb"
-  POSTGRES_USER: "postgres"
+env: {}
 
-secret:
-  POSTGRES_PASSWORD: "postgres"
+secret: {}

@@ -17,9 +17,9 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
         provider:
           keycloak:
-            authorization-uri: ${KEYCLOAK_AUTHORIZATION_URI:http://localhost/realms/bank-realm/protocol/openid-connect/auth}
-            token-uri: ${KEYCLOAK_TOKEN_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token}
-            jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
+            authorization-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI:http://localhost/realms/bank-realm/protocol/openid-connect/auth}
+            token-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/token}
+            jwk-set-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI:http://keycloak:8080/realms/bank-realm/protocol/openid-connect/certs}
             user-name-attribute: preferred_username
 
   thymeleaf:
@@ -27,4 +27,4 @@ spring:
 
 services:
   gateway:
-    url: ${GATEWAY_URL:http://gateway-api:8081}
+    url: ${GATEWAY_URL:http://localhost:8081}

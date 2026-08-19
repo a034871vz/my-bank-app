@@ -21,6 +21,6 @@ resources:
     cpu: 100m
     memory: 256Mi
 
-env:
-  SERVER_PORT: "8080"
-  KEYCLOAK_ISSUER_URI: "http://keycloak:8080/realms/bank-realm"
+env: {}
+
+secret: {}
